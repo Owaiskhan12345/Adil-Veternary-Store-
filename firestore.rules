@@ -1,0 +1,393 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'owaiskhanmmd1@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'owaiskhanmmd1@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isLocalizedText(obj, maxLen) {
+      return obj is map
+        && obj.keys().hasAll(['en', 'ur', 'ps'])
+        && obj.keys().hasOnly(['en', 'ur', 'ps'])
+        && obj.en is string && obj.en.size() <= maxLen
+        && obj.ur is string && obj.ur.size() <= maxLen
+        && obj.ps is string && obj.ps.size() <= maxLen;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 400));
+    }
+
+    function isLocalizedList(obj, maxItems) {
+      return obj is map
+        && obj.keys().hasAll(['en', 'ur', 'ps'])
+        && obj.keys().hasOnly(['en', 'ur', 'ps'])
+        && isBoundedStringList(obj.en, maxItems)
+        && isBoundedStringList(obj.ur, maxItems)
+        && isBoundedStringList(obj.ps, maxItems);
+    }
+
+    function isValidTreatmentInfo(t) {
+      return t is map
+        && t.keys().hasAll([
+          'approaches',
+          'medicineCategories',
+          'supportiveCare',
+          'isolationRequirements',
+          'recoveryMonitoring',
+          'preventionGuidance',
+          'withdrawalPeriodNote'
+        ])
+        && t.keys().hasOnly([
+          'approaches',
+          'medicineCategories',
+          'supportiveCare',
+          'isolationRequirements',
+          'recoveryMonitoring',
+          'preventionGuidance',
+          'withdrawalPeriodNote'
+        ])
+        && isLocalizedList(t.approaches, 10)
+        && isLocalizedList(t.medicineCategories, 10)
+        && isLocalizedList(t.supportiveCare, 10)
+        && isLocalizedText(t.isolationRequirements, 1200)
+        && isLocalizedText(t.recoveryMonitoring, 1200)
+        && isLocalizedText(t.preventionGuidance, 1200)
+        && isLocalizedText(t.withdrawalPeriodNote, 1200);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDisease(data) {
+      return data.keys().hasAll([
+          'id', 'primaryCategory', 'categories', 'organSystem', 'severity',
+          'isUrgent', 'isZoonotic', 'withdrawalRelevant', 'imageUrl', 'published',
+          'name', 'shortExplanation', 'introduction', 'causes', 'symptoms',
+          'earlyWarningSigns', 'transmission', 'diagnosisMethods', 'treatmentInfo',
+          'preventionMethods', 'vaccinationInfo', 'whenToContactVet', 'complications',
+          'searchKeywords', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'primaryCategory', 'categories', 'organSystem', 'severity',
+          'isUrgent', 'isZoonotic', 'withdrawalRelevant', 'imageUrl', 'published',
+          'name', 'shortExplanation', 'introduction', 'causes', 'symptoms',
+          'earlyWarningSigns', 'transmission', 'diagnosisMethods', 'treatmentInfo',
+          'preventionMethods', 'vaccinationInfo', 'whenToContactVet', 'complications',
+          'searchKeywords', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.primaryCategory in ['cattle', 'buffaloes', 'goats', 'sheep', 'poultry', 'horses', 'dogs', 'cats', 'calves']
+        && data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 9
+        && data.categories[0] is string && data.categories[0].size() <= 32
+        && data.organSystem in ['systemic', 'respiratory', 'digestive', 'skin_hoof', 'reproductive_udder', 'neurological', 'vector_blood', 'parasitic', 'metabolic']
+        && data.severity in ['urgent', 'high', 'moderate']
+        && data.isUrgent is bool
+        && data.isZoonotic is bool
+        && data.withdrawalRelevant is bool
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.published is bool
+        && isLocalizedText(data.name, 200)
+        && isLocalizedText(data.shortExplanation, 600)
+        && isLocalizedText(data.introduction, 2500)
+        && isLocalizedList(data.causes, 12)
+        && isLocalizedList(data.symptoms, 16)
+        && isLocalizedList(data.earlyWarningSigns, 12)
+        && isLocalizedText(data.transmission, 1800)
+        && isLocalizedList(data.diagnosisMethods, 12)
+        && isValidTreatmentInfo(data.treatmentInfo)
+        && isLocalizedList(data.preventionMethods, 12)
+        && isLocalizedText(data.vaccinationInfo, 1500)
+        && isLocalizedList(data.whenToContactVet, 12)
+        && isLocalizedList(data.complications, 12)
+        && data.searchKeywords is list && data.searchKeywords.size() <= 25
+        && (data.searchKeywords.size() == 0 || (data.searchKeywords[0] is string && data.searchKeywords[0].size() <= 100))
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'id', 'animalCategory', 'topic', 'imageUrl', 'authorName',
+          'published', 'title', 'summary', 'body', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'animalCategory', 'topic', 'imageUrl', 'authorName',
+          'published', 'title', 'summary', 'body', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.animalCategory is string && data.animalCategory.size() >= 2 && data.animalCategory.size() <= 40
+        && data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 60
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.published is bool
+        && isLocalizedText(data.title, 250)
+        && isLocalizedText(data.summary, 600)
+        && isLocalizedText(data.body, 8000)
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll([
+          'id', 'animalCategory', 'targetDisease', 'vaccineName', 'firstDoseAge',
+          'boosterSchedule', 'notes', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'animalCategory', 'targetDisease', 'vaccineName', 'firstDoseAge',
+          'boosterSchedule', 'notes', 'published', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.animalCategory is string && data.animalCategory.size() >= 2 && data.animalCategory.size() <= 40
+        && data.targetDisease is string && data.targetDisease.size() >= 2 && data.targetDisease.size() <= 120
+        && isLocalizedText(data.vaccineName, 250)
+        && isLocalizedText(data.firstDoseAge, 300)
+        && isLocalizedText(data.boosterSchedule, 400)
+        && isLocalizedText(data.notes, 1000)
+        && data.published is bool
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'category', 'animalCategories', 'pricePkr', 'unit', 'inStock',
+          'requiresVetPrescription', 'imageUrl', 'published', 'name', 'description',
+          'usageSafetyNote', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'category', 'animalCategories', 'pricePkr', 'unit', 'inStock',
+          'requiresVetPrescription', 'imageUrl', 'published', 'name', 'description',
+          'usageSafetyNote', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.category in ['vaccines', 'supplements', 'dewormers', 'wound_hygiene', 'diagnostics']
+        && data.animalCategories is list && data.animalCategories.size() >= 1 && data.animalCategories.size() <= 9
+        && data.animalCategories[0] is string && data.animalCategories[0].size() <= 32
+        && data.pricePkr is number && data.pricePkr >= 0 && data.pricePkr <= 1000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 60
+        && data.inStock is bool
+        && data.requiresVetPrescription is bool
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.published is bool
+        && isLocalizedText(data.name, 200)
+        && isLocalizedText(data.description, 1500)
+        && isLocalizedText(data.usageSafetyNote, 1000)
+        && isValidId(data.authorUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'farmerName', 'phone', 'animalType',
+          'diseaseId', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'farmerName', 'phone', 'animalType',
+          'diseaseId', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 100
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24
+        && data.animalType is string && data.animalType.size() >= 2 && data.animalType.size() <= 50
+        && data.diseaseId is string && data.diseaseId.size() <= 100
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1500
+        && data.status in ['submitted', 'reviewed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isBootstrappedAdmin()
+        && isValidAdmin(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId)
+        && isBootstrappedAdmin()
+        && isValidAdmin(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email']);
+      allow delete: if isValidId(adminId) && isBootstrappedAdmin() && adminId != request.auth.uid;
+    }
+
+    match /diseases/{diseaseId} {
+      allow get: if isValidId(diseaseId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(diseaseId)
+        && isAdmin()
+        && isValidDisease(incoming())
+        && incoming().id == diseaseId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(diseaseId)
+        && isAdmin()
+        && isValidDisease(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'primaryCategory', 'categories', 'organSystem', 'severity',
+          'isUrgent', 'isZoonotic', 'withdrawalRelevant', 'imageUrl', 'published',
+          'name', 'shortExplanation', 'introduction', 'causes', 'symptoms',
+          'earlyWarningSigns', 'transmission', 'diagnosisMethods', 'treatmentInfo',
+          'preventionMethods', 'vaccinationInfo', 'whenToContactVet', 'complications',
+          'searchKeywords', 'updatedAt'
+        ]);
+      allow delete: if isValidId(diseaseId) && isAdmin();
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(articleId)
+        && isAdmin()
+        && isValidArticle(incoming())
+        && incoming().id == articleId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(articleId)
+        && isAdmin()
+        && isValidArticle(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'animalCategory', 'topic', 'imageUrl', 'authorName',
+          'published', 'title', 'summary', 'body', 'updatedAt'
+        ]);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    match /vaccinationSchedules/{scheduleId} {
+      allow get: if isValidId(scheduleId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(scheduleId)
+        && isAdmin()
+        && isValidSchedule(incoming())
+        && incoming().id == scheduleId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(scheduleId)
+        && isAdmin()
+        && isValidSchedule(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'animalCategory', 'targetDisease', 'vaccineName', 'firstDoseAge',
+          'boosterSchedule', 'notes', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(scheduleId) && isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(productId)
+        && isAdmin()
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'animalCategories', 'pricePkr', 'unit', 'inStock',
+          'requiresVetPrescription', 'imageUrl', 'published', 'name', 'description',
+          'usageSafetyNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(inquiryId)
+        && isVerifiedUser()
+        && isValidInquiry(incoming())
+        && incoming().id == inquiryId
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && isVerifiedUser()
+        && isValidInquiry(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && existing().status == 'submitted' && incoming().status == 'cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+  }
+}

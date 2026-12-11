@@ -1,0 +1,8 @@
+{
+  "name": "Adil Veterinary Store — Diseases & Treatment Center",
+  "description": "Comprehensive veterinary diseases, symptoms, treatment education, multilingual farmer guidance (English, Urdu, Pashto), veterinary pharmacy catalog, and doctor consultation platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

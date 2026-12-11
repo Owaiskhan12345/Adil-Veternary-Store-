@@ -1,0 +1,508 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized veterinary platform administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email address",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Administrator display name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of admin record creation"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt"]
+    },
+    "DiseaseRecord": {
+      "title": "DiseaseRecord",
+      "description": "Multilingual veterinary disease educational profile and safety-checked treatment guidance.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "primaryCategory": {
+          "type": "string",
+          "enum": [
+            "cattle",
+            "buffaloes",
+            "goats",
+            "sheep",
+            "poultry",
+            "horses",
+            "dogs",
+            "cats",
+            "calves"
+          ]
+        },
+        "categories": {
+          "type": "array",
+          "description": "Applicable animal category slugs (max 9)"
+        },
+        "organSystem": {
+          "type": "string",
+          "enum": [
+            "systemic",
+            "respiratory",
+            "digestive",
+            "skin_hoof",
+            "reproductive_udder",
+            "neurological",
+            "vector_blood",
+            "parasitic",
+            "metabolic"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["urgent", "high", "moderate"]
+        },
+        "isUrgent": {
+          "type": "boolean"
+        },
+        "isZoonotic": {
+          "type": "boolean"
+        },
+        "withdrawalRelevant": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "object",
+          "description": "Localized disease name map { en, ur, ps }"
+        },
+        "shortExplanation": {
+          "type": "object",
+          "description": "Localized summary map { en, ur, ps }"
+        },
+        "introduction": {
+          "type": "object",
+          "description": "Localized introduction map { en, ur, ps }"
+        },
+        "causes": {
+          "type": "object",
+          "description": "Localized causes list map { en, ur, ps }"
+        },
+        "symptoms": {
+          "type": "object",
+          "description": "Localized symptoms list map { en, ur, ps }"
+        },
+        "earlyWarningSigns": {
+          "type": "object",
+          "description": "Localized early warning signs list map { en, ur, ps }"
+        },
+        "transmission": {
+          "type": "object",
+          "description": "Localized transmission explanation map { en, ur, ps }"
+        },
+        "diagnosisMethods": {
+          "type": "object",
+          "description": "Localized diagnosis methods list map { en, ur, ps }"
+        },
+        "treatmentInfo": {
+          "type": "object",
+          "description": "Structured veterinary treatment guidance localized across en, ur, ps"
+        },
+        "preventionMethods": {
+          "type": "object",
+          "description": "Localized prevention methods list map { en, ur, ps }"
+        },
+        "vaccinationInfo": {
+          "type": "object",
+          "description": "Localized vaccination info map { en, ur, ps }"
+        },
+        "whenToContactVet": {
+          "type": "object",
+          "description": "Localized urgent consultation triggers list map { en, ur, ps }"
+        },
+        "complications": {
+          "type": "object",
+          "description": "Localized possible complications list map { en, ur, ps }"
+        },
+        "searchKeywords": {
+          "type": "array",
+          "description": "Bounded search keywords for symptom and animal matching (max 25)"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "primaryCategory",
+        "categories",
+        "organSystem",
+        "severity",
+        "isUrgent",
+        "isZoonotic",
+        "withdrawalRelevant",
+        "imageUrl",
+        "published",
+        "name",
+        "shortExplanation",
+        "introduction",
+        "causes",
+        "symptoms",
+        "earlyWarningSigns",
+        "transmission",
+        "diagnosisMethods",
+        "treatmentInfo",
+        "preventionMethods",
+        "vaccinationInfo",
+        "whenToContactVet",
+        "complications",
+        "searchKeywords",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EducationalArticle": {
+      "title": "EducationalArticle",
+      "description": "Farmer-friendly veterinary education article in English, Urdu, and Pashto.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animalCategory": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "object",
+          "description": "Localized title map { en, ur, ps }"
+        },
+        "summary": {
+          "type": "object",
+          "description": "Localized summary map { en, ur, ps }"
+        },
+        "body": {
+          "type": "object",
+          "description": "Localized full article body map { en, ur, ps }"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "animalCategory",
+        "topic",
+        "imageUrl",
+        "authorName",
+        "published",
+        "title",
+        "summary",
+        "body",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VaccinationSchedule": {
+      "title": "VaccinationSchedule",
+      "description": "Preventive vaccination protocol by species and target disease.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "animalCategory": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "targetDisease": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "vaccineName": {
+          "type": "object"
+        },
+        "firstDoseAge": {
+          "type": "object"
+        },
+        "boosterSchedule": {
+          "type": "object"
+        },
+        "notes": {
+          "type": "object"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "animalCategory",
+        "targetDisease",
+        "vaccineName",
+        "firstDoseAge",
+        "boosterSchedule",
+        "notes",
+        "published",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PharmacyProduct": {
+      "title": "PharmacyProduct",
+      "description": "Adil Veterinary Store healthcare product or prescription-advised supply.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["vaccines", "supplements", "dewormers", "wound_hygiene", "diagnostics"]
+        },
+        "animalCategories": {
+          "type": "array"
+        },
+        "pricePkr": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "requiresVetPrescription": {
+          "type": "boolean"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "object"
+        },
+        "description": {
+          "type": "object"
+        },
+        "usageSafetyNote": {
+          "type": "object"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "animalCategories",
+        "pricePkr",
+        "unit",
+        "inStock",
+        "requiresVetPrescription",
+        "imageUrl",
+        "published",
+        "name",
+        "description",
+        "usageSafetyNote",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FarmerInquiry": {
+      "title": "FarmerInquiry",
+      "description": "Authenticated farmer consultation or pharmacy supply inquiry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "farmerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24
+        },
+        "animalType": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "diseaseId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "reviewed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "farmerName",
+        "phone",
+        "animalType",
+        "diseaseId",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin accounts verified via Firestore lookup."
+    },
+    "/diseases/{diseaseId}": {
+      "schema": { "$ref": "#/entities/DiseaseRecord" },
+      "description": "Veterinary diseases knowledge base with multilingual en/ur/ps guidance."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/EducationalArticle" },
+      "description": "Published veterinary educational articles."
+    },
+    "/vaccinationSchedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/VaccinationSchedule" },
+      "description": "Animal vaccination schedules maintained by veterinary administrators."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/PharmacyProduct" },
+      "description": "Adil Veterinary Store pharmacy catalog."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/FarmerInquiry" },
+      "description": "Farmer inquiries containing PII, strictly restricted to owner and admin."
+    }
+  }
+}
